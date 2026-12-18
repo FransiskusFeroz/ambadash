@@ -1,0 +1,87 @@
+use std::io::BufRead;
+use std::path::{Path, PathBuf};
+use std::{fs, io};
+use raylib::prelude::*;
+
+use crate::ambadash::core::{AmbadashAssets, AmbadashState, Transition};
+use crate::{ambadash, key_map};
+
+#[derive(Debug, Default)]
+pub struct MenuInstance {
+    levels: Vec<PathBuf>,
+    selected: usize
+}
+
+impl MenuInstance {
+    pub fn new() -> Self {
+        let mut new = Self::default();
+        new.find_levels();
+        new
+    }
+
+    pub fn update(&mut self, rl: &mut RaylibHandle, assets: &AmbadashAssets) -> Result<Transition, String> {
+        use key_map::*;
+        let shift = (is_action_pressed(rl, Action::Down) as isize) - (is_action_pressed(rl, Action::Up) as isize);
+        if shift == -1 && self.selected == 0 {
+            self.selected = self.levels.len() - 1;
+        } else if shift == 1 && self.selected == self.levels.len() - 1 {
+            self.selected = 0;
+        } else {
+            self.selected = (self.selected as isize + shift) as usize;
+        }
+
+        if is_action_pressed(rl, Action::Accept) {
+            let mut new_instance = ambadash::game::GameInstance::new(rl);
+            new_instance.load_map(self.levels.get(self.selected).expect("[FATAL][BUG] index overflow").clone());
+            return Ok(Transition::Switch(AmbadashState::Game(new_instance)))
+        }
+        Ok(Transition::None)
+    }
+
+    pub fn draw<D: RaylibDraw>(&self, d: &mut D, assets: &AmbadashAssets) {
+        d.clear_background(Color::BLACK);
+
+        d.draw_text_ex(
+            &assets.font, 
+            "SELECT A LEVEL", 
+            Vector2::new(8.0, 8.0), 8.0, 0.0, Color::WHITE);
+
+        for (n, path) in self.levels.iter().take(10).enumerate() {
+            d.draw_text_codepoints(
+                &assets.font, 
+                &path.to_string_lossy(), 
+                Vector2::new(16.0, (8*n) as f32 + 16.0), 
+                8.0, 
+                0.0, 
+                Color::WHITE
+            );
+        }
+        d.draw_text_codepoint(
+            &assets.font, 
+            '>' as i32, 
+            Vector2::new(8.0, (8*self.selected) as f32 + 16.0),
+            8.0, 
+            Color::WHITE
+        );
+    }
+
+    fn find_levels(&mut self) {
+        self.levels = fs::read_dir("data/")
+            .expect("[FATAL] Failed to open data/ folder")
+            .filter_map(|entry| entry.ok())
+            .map(|entry| entry.path())
+            .filter(|path| path.is_file())
+            .filter(|path| {
+                if let Ok(file) = fs::File::open(path) {
+                    let reader = io::BufReader::new(file);
+                    if let Some(Ok(header)) = reader.lines().next() {
+                        return header == "----AMBADASH----";
+                    }
+                };
+                return false;
+            })
+            .collect();
+        self.selected = 0;
+
+    }
+}

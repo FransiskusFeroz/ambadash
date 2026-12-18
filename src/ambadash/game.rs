@@ -1,0 +1,224 @@
+mod animation;
+mod game_object;
+mod core;
+
+use game_object::*;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use slotmap::DenseSlotMap;
+use raylib::prelude::*;
+use memory_stats::memory_stats;
+use self::{core::*};
+use crate::ambadash::map_loader;
+use crate::ambadash::core::{*};
+use crate::key_map;
+use crate::vector2i::Vector2i;
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub enum GameState {
+    #[default]
+    Standby,
+    Running,
+    FinishedSuccess,
+    FinishedFailure,
+    Exiting,
+}
+
+#[derive(Debug, Default)]
+pub struct GameInstance {
+    pub title: String,
+    pub state: GameState,
+    pub world: DenseSlotMap<ObjectID, GameObject>,
+    path: PathBuf,
+    runtime: u64,
+    col_map: HashMap<Vector2i, ObjectID>,
+    command_buffer: Vec<(ObjectID, ObjectCommand)>,
+    countdown: i32, // range: 0 <= this var < 180 
+    system_buffer: Vec<SysCommand>,
+    animation_pool: AnimationPool,
+    info: GameInstanceInfo,
+}
+
+impl GameInstance {
+
+    pub fn clear(&mut self) {
+        self.title.clear();
+        self.state = GameState::Standby;
+        self.world.clear();
+        self.col_map.clear();
+        self.command_buffer.clear();
+        self.countdown = 0;
+        self.system_buffer.clear();
+        self.animation_pool.clear();
+        self.info = GameInstanceInfo::default();
+    }
+
+    fn create_object(&mut self, kind: ObjectKind, pos: Vector2i) {
+        let id = self.world.insert_with_key(|id|{
+            let mut obj = GameObject::new(kind);
+            obj.pos = pos;
+            obj.id = id;
+            obj
+        });
+        self.col_map.insert(pos, id);
+    }
+
+    fn init(&mut self) {
+        debug_assert!(!self.path.is_empty());
+        self.clear();
+        let map = map_loader::load_map(self.path.as_path());
+        self.title = map.title;
+        self.info.keys = map.keys;
+        for (pos, kind) in map.data {
+            self.create_object(kind, pos);
+        }
+    }
+
+    pub fn load_map(&mut self, path: PathBuf) {
+        self.path = path;
+        self.init();
+    }
+
+
+    pub fn new(rl: &mut RaylibHandle) -> Self {
+        let mut new_instance = Self::default();
+        new_instance.title = String::from("NO MAP LOADED");
+        new_instance
+    }
+
+    pub fn update(&mut self, rl: &mut RaylibHandle, assets: &AmbadashAssets) -> Result<Transition, String> {
+        self.runtime += 1;
+
+        if self.state == GameState::Standby {
+            self.countdown += 1;
+            if self.countdown >= 180 {
+                self.state = GameState::Running
+            }
+        }
+
+        if matches!(self.state, GameState::Running | GameState::FinishedFailure | GameState::FinishedSuccess) {
+            self.command_buffer.clear();
+            for object in self.world.values() {
+                object.poll(rl, &self.world, &mut self.col_map, &mut self.command_buffer, &self.info);
+            }
+
+            self.system_buffer.clear();
+            for (id, cmd) in self.command_buffer.iter_mut() {
+                self.world.get_mut(*id).unwrap().apply(cmd, &mut self.col_map, &mut self.system_buffer);
+            }
+
+            for i in 0..self.system_buffer.len() {
+                use SysCommand::*;
+                let cmd = &self.system_buffer[i];
+                match cmd {
+                    ChangeKeys(diff) => {self.info.keys += diff;},
+                    Create { kind, pos } => self.create_object(*kind, *pos),
+                    Delete{id} => {self.world.remove(*id);},
+                    Fail => {self.state = GameState::FinishedFailure},
+                    PushAnimation(kind, pos) => self.animation_pool.push(*kind, *pos),
+                    PushSfx(kind) => assets.for_sound_kind(*kind).play(),
+                    Win => self.state = GameState::FinishedSuccess,
+                }
+            }
+
+            self.animation_pool.update();
+        }
+        if matches!(self.state, GameState::FinishedFailure | GameState::FinishedSuccess) {
+            if key_map::is_action_pressed(rl, key_map::Action::Accept) {
+                self.init();
+            }
+        }
+        
+        Ok(Transition::None)
+    }
+
+    pub fn draw<D: RaylibDraw>(&self, d: &mut D, assets: &AmbadashAssets) {
+        
+        #[cfg(feature = "troubleshooting")]
+        // draw collision mask
+        for pos in self.col_map.keys() {
+            let pos = pos.scale_by(16) + Vector2i::new(0, 0);
+            d.draw_rectangle(pos.x, pos.y, 8, 8, Color::new(0, 0, 255, 255));
+        };
+        
+        d.clear_background(Color::SADDLEBROWN);
+        for object in self.world.values() {
+            object.draw(d, assets, &self.info);
+
+            #[cfg(feature = "troubleshooting")]
+            d.draw_text_ex(
+                &assets.font, 
+                &format!("{}", object.kind as u8), 
+                object.pos.scale_by(16).as_vector2(), 
+                8.0, 
+                0.0, 
+                Color::WHITE
+            );
+        }
+
+        self.animation_pool.draw(d);
+
+        // Draw HUD
+        d.draw_rectangle(240, 0, 128, 256, Color::DARKSLATEGRAY);
+        d.draw_text_pro(
+            &assets.font,
+            &self.title,
+            Vector2::new(256.0, 0.0),
+            Vector2::zero(),
+            90.0,
+            16.0,
+            0.0,
+            Color::WHITE
+        );
+        d.draw_texture(&assets.key, 256, 16, Color::WHITE);
+        d.draw_text_pro(
+            &assets.font,
+            &self.info.keys.to_string(),
+            Vector2::new(272.0, 16.0),
+            Vector2::zero(),
+            0.0,
+            16.0,
+            0.0,
+            Color::WHITE
+        );
+
+        if self.state == GameState::Standby {
+            d.draw_text_ex(
+                &assets.font, 
+                &format!("READY? {}", (180 - self.countdown) / 60 + 1),
+                Vector2i::new(256, 48), 
+                8.0, 
+                0.0, 
+                Color::WHITE
+            );
+        }
+        if self.state == GameState::FinishedFailure {
+            d.draw_text_ex(
+                &assets.font, 
+                "PRESS\nENTER\nOR\nSTART",
+                Vector2i::new(256, 48), 
+                8.0, 
+                0.0, 
+                Color::WHITE
+            );
+        }
+
+        #[cfg(feature = "troubleshooting")]
+        if let Some(usage) = memory_stats() {
+            let gb = usage.physical_mem as f32 * 1e-9; 
+            d.draw_text_ex(
+                &assets.font, 
+                &format!("MEM (GB)\n{:.2}", gb), 
+                Vector2i::new(256, 216),
+                8.0, 
+                0.0, 
+                Color::WHITE
+            );
+        }
+    }
+
+    fn exit(&mut self) {
+        
+    }
+}
+
