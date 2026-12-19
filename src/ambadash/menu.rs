@@ -57,9 +57,10 @@ impl MenuInstance {
             Vector2::new(8.0, 8.0), 8.0, 0.0, Color::WHITE);
 
         for (n, path) in self.levels.iter().take(10).enumerate() {
+            let path_str: &str = &path.to_string_lossy();
             d.draw_text_codepoints(
                 &assets.font, 
-                &path.to_string_lossy(), 
+                &path_str[5..(path_str.len() - 4)], 
                 Vector2::new(16.0, (8*n) as f32 + 16.0), 
                 8.0, 
                 0.0, 
@@ -90,7 +91,8 @@ impl MenuInstance {
                 };
                 return false;
             })
-            .collect();
+            .collect::<Vec<PathBuf>>();
+        self.levels.sort();
         self.selected = 0;
 
     }
