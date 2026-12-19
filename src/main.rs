@@ -10,6 +10,7 @@ mod key_map;
 mod vector2i;
 mod asset {
     pub static SPRITESHEET: &[u8] = include_bytes!("../assets/spritesheet.png");
+    pub static OVERLAY_WIN: &[u8] = include_bytes!("../assets/win_overlay.png");
     pub static FONT: &[u8] = include_bytes!("../assets/font.ttf");
     pub mod sounds {
         pub static ACCEPT: &[u8] = include_bytes!("../assets/sounds/accept.wav");
@@ -19,6 +20,7 @@ mod asset {
         pub static EXPLOSION: &[u8] = include_bytes!("../assets/sounds/explosion.wav");
         pub static FAIL: &[u8] = include_bytes!("../assets/sounds/fail.wav");
         pub static PICKUP: &[u8] = include_bytes!("../assets/sounds/pickup.wav");
+        pub static PUSH: &[u8] = include_bytes!("../assets/sounds/push.wav");
         pub static START: &[u8] = include_bytes!("../assets/sounds/start.wav");
         pub static SUCCESS: &[u8] = include_bytes!("../assets/sounds/success.wav");
     }
@@ -101,6 +103,14 @@ fn load_assets<'aud>(rl: &mut RaylibHandle, thread: &RaylibThread, audio: &'aud 
             .expect("[FATAL][BUG] Failed to create sound from wave")
     };
 
+    macro_rules! load_overlay {
+        ($i:expr) => {{
+            let img = Image::load_image_from_mem(".png", $i)
+                .expect("failed to load Image");
+            rl.load_texture_from_image(thread, &img).expect("[FATAL][BUG] Failed to load texture")
+        }};
+    }
+    
     AmbadashAssets {
         font: font,
 
@@ -114,6 +124,8 @@ fn load_assets<'aud>(rl: &mut RaylibHandle, thread: &RaylibThread, audio: &'aud 
         exit: crop_atlas(rl, thread, 7),
         explosion: crop_atlas(rl, thread, 8),
 
+        overlay_win: load_overlay!(asset::OVERLAY_WIN),
+
         sfx_accept: load_sfx(asset::sounds::ACCEPT),
         sfx_blip: load_sfx(asset::sounds::BLIP),
         sfx_cancel: load_sfx(asset::sounds::CANCEL),
@@ -121,6 +133,7 @@ fn load_assets<'aud>(rl: &mut RaylibHandle, thread: &RaylibThread, audio: &'aud 
         sfx_explosion: load_sfx(asset::sounds::EXPLOSION),
         sfx_fail: load_sfx(asset::sounds::FAIL),
         sfx_pickup: load_sfx(asset::sounds::PICKUP),
+        sfx_push: load_sfx(asset::sounds::PUSH),
         sfx_start: load_sfx(asset::sounds::START),
         sfx_success: load_sfx(asset::sounds::SUCCESS),
     }

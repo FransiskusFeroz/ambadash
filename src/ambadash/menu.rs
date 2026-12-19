@@ -35,7 +35,7 @@ impl MenuInstance {
 
         if is_action_pressed(rl, Action::Accept) {
             assets.sfx_accept.play();
-            let mut new_instance = ambadash::game::GameInstance::new(rl);
+            let mut new_instance = ambadash::game::GameInstance::new();
             new_instance.load_map(self.levels.get(self.selected).expect("[FATAL][BUG] index overflow").clone());
             return Ok(Transition::Switch(AmbadashState::Game(new_instance)))
         }

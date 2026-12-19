@@ -82,7 +82,7 @@ impl GameInstance {
     }
 
 
-    pub fn new(rl: &mut RaylibHandle) -> Self {
+    pub fn new() -> Self {
         let mut new_instance = Self::default();
         new_instance.title = String::from("NO MAP LOADED");
         new_instance
@@ -94,18 +94,22 @@ impl GameInstance {
         if self.state == GameState::Standby {
             self.countdown += 1;
             if self.countdown >= 180 {
+                assets.sfx_accept.play();
                 assets.sfx_start.play();
                 self.state = GameState::Running
+            }
+            if self.countdown % 60 == 0 {
+                assets.sfx_blip.play();
             }
         }
 
         if matches!(self.state, GameState::Running | GameState::FinishedFailure | GameState::FinishedSuccess) {
             self.command_buffer.clear();
-            for object in self.world.values() {
-                object.poll(rl, &self.world, &mut self.col_map, &mut self.command_buffer, &self.info);
-            }
-
             self.system_buffer.clear();
+            
+            for object in self.world.values() {
+                object.poll(rl, &self.world, &mut self.col_map, &mut self.command_buffer, &mut self.system_buffer, &self.info);
+            }
             for (id, cmd) in self.command_buffer.iter_mut() {
                 self.world.get_mut(*id).unwrap().apply(cmd, &mut self.col_map, &mut self.system_buffer);
             }
@@ -215,6 +219,18 @@ impl GameInstance {
             );
         }
 
+        if self.state == GameState::FinishedSuccess {
+            d.draw_texture(&assets.overlay_win, 0, 0, Color::WHITE);
+            d.draw_text_ex(
+                &assets.font, 
+                "PRESS\nBKSP\nTO\nEXIT",
+                Vector2i::new(256, 96), 
+                8.0, 
+                0.0, 
+                Color::WHITE
+            );
+        }
+
         #[cfg(feature = "troubleshooting")]
         if let Some(usage) = memory_stats() {
             let gb = usage.physical_mem as f32 * 1e-9; 
@@ -227,10 +243,6 @@ impl GameInstance {
                 Color::WHITE
             );
         }
-    }
-
-    fn exit(&mut self) {
-        
     }
 }
 

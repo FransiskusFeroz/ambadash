@@ -18,6 +18,7 @@ pub enum Transition {
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ObjectKind {
+    None,
     Player,
     Rock,
     Key,
@@ -29,6 +30,7 @@ pub enum ObjectKind {
     Explosion
 }
 
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum SoundKind {
     Accept,
@@ -38,6 +40,7 @@ pub enum SoundKind {
     Explosion,
     Fail,
     Pickup,
+    Push,
     Success
 }
 
@@ -55,6 +58,8 @@ pub struct AmbadashAssets<'aud> {
     pub exit: Texture2D,
     pub explosion: Texture2D,
 
+    pub overlay_win: Texture2D,
+
     pub sfx_accept: Sound<'aud>,
     pub sfx_blip: Sound<'aud>,
     pub sfx_cancel: Sound<'aud>,
@@ -62,13 +67,15 @@ pub struct AmbadashAssets<'aud> {
     pub sfx_explosion: Sound<'aud>,
     pub sfx_fail: Sound<'aud>,
     pub sfx_pickup: Sound<'aud>,
+    pub sfx_push: Sound<'aud>,
     pub sfx_start: Sound<'aud>,
     pub sfx_success: Sound<'aud>,
 }
 
 impl<'aud> AmbadashAssets<'aud> {
-    pub fn for_object(&self, kind: ObjectKind) -> &Texture2D {
-        match kind {
+    pub fn for_object(&self, kind: ObjectKind) -> Option<&Texture2D> {
+        Some(match kind {
+            ObjectKind::None => return None,
             ObjectKind::Player => &self.player,
             ObjectKind::Rock => &self.rock,
             ObjectKind::Key => &self.key,
@@ -78,7 +85,7 @@ impl<'aud> AmbadashAssets<'aud> {
             ObjectKind::Barrier => &self.barrier,
             ObjectKind::Exit => &self.exit,
             ObjectKind::Explosion{..} => &self.explosion
-        }
+        })
     }
 
     pub fn for_sound_kind(&self, sound_kind: SoundKind) -> &'aud Sound<'_> {
@@ -90,6 +97,7 @@ impl<'aud> AmbadashAssets<'aud> {
             SoundKind::Explosion => &self.sfx_explosion,
             SoundKind::Fail => &self.sfx_fail,
             SoundKind::Pickup => &self.sfx_pickup,
+            SoundKind::Push => &self.sfx_push,
             SoundKind::Success => &self.sfx_success,
         }
     }

@@ -39,6 +39,9 @@ impl GameObject {
 
     pub fn draw<D: RaylibDraw>(&self, d: &mut D, assets: &AmbadashAssets, info: &GameInstanceInfo){
         
+        if self.kind == ObjectKind::None {
+            return;
+        }
         let pos = if self.moving {
             let t = self.move_progress as f32 / 10.0;
             let start = (self.pos - self.move_dir).as_vector2();
@@ -52,7 +55,7 @@ impl GameObject {
         let texture = if self.kind == ObjectKind::Exit && info.keys > 0 {
             &assets.barrier
         } else {
-            assets.for_object(self.kind)
+            assets.for_object(self.kind).unwrap()
         };
 
         let color = {
@@ -85,14 +88,14 @@ impl GameObject {
         } 
     }
 
-    pub fn poll(&self, rl: &mut RaylibHandle, world: &DenseSlotMap<ObjectID, GameObject>, col_map: &HashMap<Vector2i, ObjectID>, buffer: &mut Vec<(ObjectID, ObjectCommand)>, info: &GameInstanceInfo) {
+    pub fn poll(&self, rl: &mut RaylibHandle, world: &DenseSlotMap<ObjectID, GameObject>, col_map: &HashMap<Vector2i, ObjectID>, buffer: &mut Vec<(ObjectID, ObjectCommand)>, sys_buf: &mut Vec<SysCommand>, info: &GameInstanceInfo) {
         use ObjectKind::*;
 
         if self.moving {
             self.poll_continue_moving(rl, buffer, col_map, world);
             return;
         } else {
-            if self.kind == Player {self.poll_move_player(rl, buffer, col_map, world, info);};
+            if self.kind == Player {self.poll_move_player(rl, buffer, col_map, world, info, sys_buf);};
             if kind_has_property(self.kind, KindProperty::CanFall) {self.poll_gravitate(buffer, world, col_map);}
             if self.kind == Explosion {buffer.push((self.id, ObjectCommand::UpdateExplosion));}
         }
@@ -108,10 +111,13 @@ impl GameObject {
             Interact => self.interact(col_map, sys_buf),
             Damage => self.damage(col_map, sys_buf),
             UpdateExplosion => self.update_explosion(col_map, sys_buf),
+            PlayerPush => {self.change_push_progress(1);},
+            StopPlayerPush => {if let KindData::Player { push_progress } = &mut self.kind_data {*push_progress=0;}},
         }
     }
     
     pub fn begin_destroy(&mut self, col_map: &mut HashMap<Vector2i, ObjectID>, sys_buf: &mut Vec<SysCommand>) {
+        self.kind = ObjectKind::None;
         col_map.remove(&self.pos);
         if self.moving {
             col_map.remove(&(self.pos - self.move_dir));
@@ -120,6 +126,7 @@ impl GameObject {
     }
 
     pub fn try_move(&mut self, dir: &Vector2i, col_map: &mut HashMap<Vector2i, ObjectID>) {
+        if self.kind == ObjectKind::None {return;};
         if col_map.contains_key(&(self.pos + *dir)) {return;};
         self.begin_move(dir, col_map);
     }
@@ -136,7 +143,11 @@ impl GameObject {
     pub fn update_move(&mut self, col_map: &mut HashMap<Vector2i, ObjectID>) {
         self.move_progress += 1;
         if self.move_progress >= 10 {
-            col_map.remove(&(self.pos - self.move_dir));
+            if let Some(id) = col_map.get(&(self.pos - self.move_dir))
+                && *id == self.id {
+                col_map.remove(&(self.pos - self.move_dir));    
+            }
+            
             self.move_progress = 0;
             self.moving = false;
         }
@@ -175,6 +186,7 @@ impl GameObject {
             sys_buf.push(SysCommand::Win);
             sys_buf.push(SysCommand::PushAnimation(AnimationKind::ExitEntered, self.pos));
             sys_buf.push(SysCommand::PushSfx(SoundKind::Success));
+            self.replace(ObjectKind::Barrier, col_map, sys_buf);
             return
         }
         if self.kind == ObjectKind::Key {
@@ -187,6 +199,17 @@ impl GameObject {
             sys_buf.push(SysCommand::PushSfx(SoundKind::Dig));
         }
         self.begin_destroy(col_map, sys_buf);
+    }
+    
+    fn change_push_progress(&mut self, offset: i8) {
+        if let KindData::Player { push_progress } = &mut self.kind_data {
+            let progress: i8 = *push_progress as i8 + offset;
+            if progress < 0 {
+                *push_progress = 0;
+            } else {
+                *push_progress = progress as u8
+            }
+        };
     }
 
     fn replace(&mut self, kind: ObjectKind, col_map: &mut HashMap<Vector2i, ObjectID>, sys_buf: &mut Vec<SysCommand>) {
@@ -216,7 +239,7 @@ impl GameObject {
         }
     }
 
-    fn poll_move_player(&self, rl: &RaylibHandle, buffer: &mut Vec<(ObjectID, ObjectCommand)>, col_map: &HashMap<Vector2i, ObjectID>, world: &DenseSlotMap<ObjectID, GameObject>, info: &GameInstanceInfo) {
+    fn poll_move_player(&self, rl: &RaylibHandle, buffer: &mut Vec<(ObjectID, ObjectCommand)>, col_map: &HashMap<Vector2i, ObjectID>, world: &DenseSlotMap<ObjectID, GameObject>, info: &GameInstanceInfo, sys_buf: &mut Vec<SysCommand>) {
         use ObjectCommand::*;
         use crate::key_map::{*, Action::*};
         let offset: Vector2i = {
@@ -228,7 +251,13 @@ impl GameObject {
                 Vector2i::new(0, v_offset)
             }
         };
-        if offset.is_zero() {
+        if offset.is_zero() { 
+            if 
+                let KindData::Player { push_progress } = self.kind_data
+                && push_progress != 0
+            {
+                buffer.push((self.id, ObjectCommand::StopPlayerPush));
+            }
             return;
         };
         if let Some(id) = col_map.get(&(self.pos + offset)) {
@@ -239,6 +268,8 @@ impl GameObject {
                 if obstacle.kind == ObjectKind::Exit && info.keys == 0 {
                     buffer.push((self.id, ObjectCommand::Erase));
                 }
+            } else if kind_has_property(obstacle.kind, KindProperty::CanBePushed) {
+                self.poll_player_push_object(obstacle, &offset, buffer, sys_buf);
             }
         };
         if !is_action_down(rl, Accept) {
@@ -247,10 +278,23 @@ impl GameObject {
         
     }
 
+    fn poll_player_push_object(&self, candidate: &GameObject, dir: &Vector2i, buffer: &mut Vec<(ObjectID, ObjectCommand)>, sys_buf: &mut Vec<SysCommand>) {
+        if let KindData::Player { push_progress } = self.kind_data {
+            if push_progress != 14 {
+                buffer.push((self.id, ObjectCommand::PlayerPush));
+                return;
+            }
+            buffer.push((self.id, ObjectCommand::StopPlayerPush));
+            buffer.push((candidate.id, ObjectCommand::StartMove { dir: *dir }));
+            sys_buf.push(SysCommand::PushSfx(SoundKind::Push));
+            
+        }
+    }
+
     fn poll_gravitate(&self, buffer: &mut Vec<(ObjectID, ObjectCommand)>, world: &DenseSlotMap<ObjectID, GameObject>, col_map: &HashMap<Vector2i, ObjectID>) {
         use ObjectCommand::*;
         let below_id = col_map.get(&(self.pos + Vector2i::new(0, 1)));
-        if below_id.is_none() {
+        if below_id == None {
             buffer.push((self.id, StartMove { dir: Vector2i::new(0, 1) }));
             return;
         }

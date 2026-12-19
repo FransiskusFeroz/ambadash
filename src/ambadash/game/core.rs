@@ -18,6 +18,8 @@ pub enum ObjectCommand {
     Interact,
     Damage,
     UpdateExplosion,
+    PlayerPush,
+    StopPlayerPush
 }
 
 #[derive(Debug)]
@@ -29,10 +31,4 @@ pub enum SysCommand {
     PushAnimation(AnimationKind, Vector2i),
     PushSfx(SoundKind),
     Win,
-}
-
-impl GameInstanceInfo {
-    fn new() -> Self {
-        Self::default()
-    }
 }
