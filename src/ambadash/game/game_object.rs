@@ -183,6 +183,9 @@ impl GameObject {
         if matches!(self.kind, ObjectKind::Key | ObjectKind::Gem) {
             sys_buf.push(SysCommand::PushSfx(SoundKind::Pickup));
         }
+        if self.kind == ObjectKind::Dirt {
+            sys_buf.push(SysCommand::PushSfx(SoundKind::Dig));
+        }
         self.begin_destroy(col_map, sys_buf);
     }
 
@@ -229,7 +232,8 @@ impl GameObject {
             return;
         };
         if let Some(id) = col_map.get(&(self.pos + offset)) {
-            let obstacle = world.get(*id).unwrap();
+            let obstacle = world.get(*id)
+                .unwrap();
             if kind_has_property(obstacle.kind, KindProperty::IsInteractable) {
                 obstacle.poll_interact(buffer, info);
                 if obstacle.kind == ObjectKind::Exit && info.keys == 0 {

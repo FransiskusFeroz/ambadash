@@ -1,5 +1,5 @@
 use std::io::BufRead;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::{fs, io};
 use raylib::prelude::*;
 
@@ -22,6 +22,9 @@ impl MenuInstance {
     pub fn update(&mut self, rl: &mut RaylibHandle, assets: &AmbadashAssets) -> Result<Transition, String> {
         use key_map::*;
         let shift = (is_action_pressed(rl, Action::Down) as isize) - (is_action_pressed(rl, Action::Up) as isize);
+        if shift != 0 {
+            assets.sfx_blip.play();
+        }
         if shift == -1 && self.selected == 0 {
             self.selected = self.levels.len() - 1;
         } else if shift == 1 && self.selected == self.levels.len() - 1 {
@@ -31,10 +34,17 @@ impl MenuInstance {
         }
 
         if is_action_pressed(rl, Action::Accept) {
+            assets.sfx_accept.play();
             let mut new_instance = ambadash::game::GameInstance::new(rl);
             new_instance.load_map(self.levels.get(self.selected).expect("[FATAL][BUG] index overflow").clone());
             return Ok(Transition::Switch(AmbadashState::Game(new_instance)))
         }
+        if is_action_pressed(rl, Action::Back) || is_action_pressed(rl, Action::Cancel) {
+            assets.sfx_cancel.play();
+            let new_instance = ambadash::title::TitleInstance::new();
+            return Ok(Transition::Switch(AmbadashState::Title(new_instance)))
+        }
+
         Ok(Transition::None)
     }
 

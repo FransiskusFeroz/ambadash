@@ -31,6 +31,10 @@ pub enum ObjectKind {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum SoundKind {
+    Accept,
+    Blip,
+    Cancel,
+    Dig,
     Explosion,
     Fail,
     Pickup,
@@ -51,9 +55,14 @@ pub struct AmbadashAssets<'aud> {
     pub exit: Texture2D,
     pub explosion: Texture2D,
 
+    pub sfx_accept: Sound<'aud>,
+    pub sfx_blip: Sound<'aud>,
+    pub sfx_cancel: Sound<'aud>,
+    pub sfx_dig: Sound<'aud>,
     pub sfx_explosion: Sound<'aud>,
     pub sfx_fail: Sound<'aud>,
     pub sfx_pickup: Sound<'aud>,
+    pub sfx_start: Sound<'aud>,
     pub sfx_success: Sound<'aud>,
 }
 
@@ -74,6 +83,10 @@ impl<'aud> AmbadashAssets<'aud> {
 
     pub fn for_sound_kind(&self, sound_kind: SoundKind) -> &'aud Sound<'_> {
         match sound_kind {
+            SoundKind::Accept => &self.sfx_accept,
+            SoundKind::Blip => &self.sfx_blip,
+            SoundKind::Cancel => &self.sfx_cancel,
+            SoundKind::Dig => &&self.sfx_dig,
             SoundKind::Explosion => &self.sfx_explosion,
             SoundKind::Fail => &self.sfx_fail,
             SoundKind::Pickup => &self.sfx_pickup,
@@ -86,7 +99,7 @@ impl AmbadashState {
     pub fn update(&mut self, rl: &mut RaylibHandle, assets: &AmbadashAssets) -> Result<Transition, String> {
         use AmbadashState::*;
         match self {
-            Title(instance) => instance.update(rl),
+            Title(instance) => instance.update(rl, assets),
             Game(instance) => instance.update(rl, assets),
             Menu(instance) => instance.update(rl, assets),
         }

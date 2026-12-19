@@ -7,15 +7,19 @@ pub struct TitleInstance {
 }
 
 impl TitleInstance {
-    pub fn new(rl: &mut RaylibHandle) -> Self {
+    pub fn new() -> Self {
         Self::default()
     }
 
-    pub fn update(&mut self, rl: &mut RaylibHandle) -> Result<Transition, String> {
+    pub fn update(&mut self, rl: &mut RaylibHandle, assets: &AmbadashAssets) -> Result<Transition, String> {
         self.runtime = rl.get_time() as f32;
         if key_map::is_action_down(rl, key_map::Action::Accept) {
+            assets.sfx_accept.play();
             let new_instance = MenuInstance::new();
             return Ok(Transition::Switch(AmbadashState::Menu(new_instance)));
+        }
+        if key_map::is_action_pressed(rl, key_map::Action::Cancel) {
+            return Ok(Transition::Quit)
         }
         return Ok(Transition::None);
     }

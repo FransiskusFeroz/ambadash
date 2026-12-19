@@ -4,15 +4,17 @@ mod core;
 
 use game_object::*;
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::{PathBuf};
 use slotmap::DenseSlotMap;
 use raylib::prelude::*;
-use memory_stats::memory_stats;
 use self::{core::*};
-use crate::ambadash::map_loader;
+use crate::ambadash::{self, map_loader};
 use crate::ambadash::core::{*};
 use crate::key_map;
 use crate::vector2i::Vector2i;
+
+#[cfg(feature="troubleshooting")]
+use memory_stats::memory_stats;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub enum GameState {
@@ -92,6 +94,7 @@ impl GameInstance {
         if self.state == GameState::Standby {
             self.countdown += 1;
             if self.countdown >= 180 {
+                assets.sfx_start.play();
                 self.state = GameState::Running
             }
         }
@@ -129,6 +132,15 @@ impl GameInstance {
             }
         }
         
+        if key_map::is_action_pressed(rl, key_map::Action::Back) {
+            if self.state == GameState::FinishedSuccess {
+                assets.sfx_accept.play();
+            } else {
+                assets.sfx_cancel.play();
+            }
+            return Ok(Transition::Switch(AmbadashState::Menu(ambadash::menu::MenuInstance::new())))
+        }
+
         Ok(Transition::None)
     }
 

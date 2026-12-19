@@ -84,7 +84,8 @@ pub fn is_action_pressed(rl: &RaylibHandle, action: Action) -> bool {
         ),
         Action::Cancel => inputs_pressed!(
             &rl, 
-            Key(KeyboardKey::KEY_BACKSPACE), 
+            Key(KeyboardKey::KEY_LEFT_SHIFT), 
+            Key(KeyboardKey::KEY_RIGHT_SHIFT), 
             Button(GamepadButton::GAMEPAD_BUTTON_RIGHT_FACE_RIGHT),
         ),
         Action::Start => inputs_pressed!(
@@ -94,7 +95,7 @@ pub fn is_action_pressed(rl: &RaylibHandle, action: Action) -> bool {
         ),
         Action::Back => inputs_pressed!(
             &rl, 
-            Key(KeyboardKey::KEY_ESCAPE), 
+            Key(KeyboardKey::KEY_BACKSPACE),
             Button(GamepadButton::GAMEPAD_BUTTON_MIDDLE_LEFT),
         ),
         _ => false

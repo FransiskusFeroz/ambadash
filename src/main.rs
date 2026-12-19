@@ -12,9 +12,14 @@ mod asset {
     pub static SPRITESHEET: &[u8] = include_bytes!("../assets/spritesheet.png");
     pub static FONT: &[u8] = include_bytes!("../assets/font.ttf");
     pub mod sounds {
+        pub static ACCEPT: &[u8] = include_bytes!("../assets/sounds/accept.wav");
+        pub static BLIP: &[u8] = include_bytes!("../assets/sounds/blip.wav");
+        pub static CANCEL: &[u8] = include_bytes!("../assets/sounds/cancel.wav");
+        pub static DIG: &[u8] = include_bytes!("../assets/sounds/dig.wav");
         pub static EXPLOSION: &[u8] = include_bytes!("../assets/sounds/explosion.wav");
         pub static FAIL: &[u8] = include_bytes!("../assets/sounds/fail.wav");
         pub static PICKUP: &[u8] = include_bytes!("../assets/sounds/pickup.wav");
+        pub static START: &[u8] = include_bytes!("../assets/sounds/start.wav");
         pub static SUCCESS: &[u8] = include_bytes!("../assets/sounds/success.wav");
     }
 }
@@ -109,9 +114,14 @@ fn load_assets<'aud>(rl: &mut RaylibHandle, thread: &RaylibThread, audio: &'aud 
         exit: crop_atlas(rl, thread, 7),
         explosion: crop_atlas(rl, thread, 8),
 
+        sfx_accept: load_sfx(asset::sounds::ACCEPT),
+        sfx_blip: load_sfx(asset::sounds::BLIP),
+        sfx_cancel: load_sfx(asset::sounds::CANCEL),
+        sfx_dig: load_sfx(asset::sounds::DIG),
         sfx_explosion: load_sfx(asset::sounds::EXPLOSION),
         sfx_fail: load_sfx(asset::sounds::FAIL),
         sfx_pickup: load_sfx(asset::sounds::PICKUP),
+        sfx_start: load_sfx(asset::sounds::START),
         sfx_success: load_sfx(asset::sounds::SUCCESS),
     }
 }
