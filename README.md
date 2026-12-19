@@ -10,12 +10,12 @@ All controls can be found in the file `src/key_map.rs`
 | Move left    | A/arrow left  | Dpad left                |
 | Move right   | D/arrow right | Dpad right               |
 | Snap/Confirm | Space         | ps Cross/xb A/nx B       |
-| Cancel       | Backspace     | ps Circle/xb B/nx A      |
+| Cancel       | Both Shifts   | ps Circle/xb B/nx A      |
 | Pause        | Enter         | ps Options/xb Start/nx + |
-| Restart      | Escape        | ps Share/xb Back/nx -    |
+| Restart      | Backspace     | ps Share/xb Back/nx -    |
 
 ## HOW TO PLAY
-The protagonist, your player, left his car keys in the local
+The protagonist, your player, left his car keys (plural) in the local
 underground "shoe store" and cannot go home to "let off some
 steam".  
 Your objective is to retrieve all of the keys and exit the level.
@@ -36,3 +36,19 @@ The game elements, other than the player, are as follows:
   genre.
 - Many elements are to be added statically (hard coded), so stay tuned.
 
+## BUILDING
+### Windows, Linux, BSD, and the whole shebang
+```bash
+cargo build --release
+```
+
+### Retro Handhelds (Cross Compilation)
+run the following command for a plain executable:
+```bash
+cross build --release --target aarch64-unknown-linux-gnu --features raylib/opengl_es_20
+```
+
+or install TaskFIle and use the `build-port-master` task for a PortMaster package:
+```bash
+go-task build-port-master
+```

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./Ambadash.sh</path>
+    <name>Ambadash 🥵🥵🥵</name>
+    <desc>Boulderdash clone revolving around memes</desc>
+    <developer>ambadash contributors</developer>
+    <publisher>ambadash contributors</publisher>
+    <genre>Puzzle</genre>
+    <image>./ambadash/screenshot.png</image>
+  </game>
+</gameList>

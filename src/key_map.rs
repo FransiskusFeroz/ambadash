@@ -57,13 +57,13 @@ pub fn is_action_pressed(rl: &RaylibHandle, action: Action) -> bool {
             &rl, 
             Key(KeyboardKey::KEY_W), 
             Key(KeyboardKey::KEY_UP),
-            Button(GamepadButton::GAMEPAD_BUTTON_LEFT_FACE_DOWN),
+            Button(GamepadButton::GAMEPAD_BUTTON_LEFT_FACE_UP),
         ),
         Action::Down => inputs_pressed!(
             &rl, 
             Key(KeyboardKey::KEY_S), 
             Key(KeyboardKey::KEY_DOWN),
-            Button(GamepadButton::GAMEPAD_BUTTON_LEFT_FACE_UP),
+            Button(GamepadButton::GAMEPAD_BUTTON_LEFT_FACE_DOWN),
         ),
         Action::Left => inputs_pressed!(
             &rl, 
