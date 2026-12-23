@@ -45,6 +45,7 @@ impl GameAnimation {
     }
 
     fn draw_explosion<D: RaylibDraw>(&self, d: &mut D) {
+        debug_assert!(matches!(self.kind, AnimationKind::Explosion));
         let growth = self.progress as f32 / 60.0 * 8.0;
         let x = (self.pos.x*16) as f32 - growth;
         let y = (self.pos.y*16) as f32 - growth;
@@ -82,7 +83,8 @@ impl AnimationPool {
         let mut i: usize = 0;
         while i < self.0.len() {
             let expired = { 
-                let anim = self.0.get_mut(i).expect("[FATAL][BUG] bad while loop");
+                let anim = self.0.get_mut(i)
+                    .expect("[FATAL][BUG] bad while loop");
                 anim.update();
                 anim.is_expired() 
             };

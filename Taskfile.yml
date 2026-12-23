@@ -6,12 +6,7 @@ vars:
   GREETING: Hello, world!
 
 tasks:
-  default:
-    desc: Print a greeting message
-    cmds:
-      - echo "{{.GREETING}}"
-    silent: true
-  
+
   build-port-master:
     desc: builds a binary for retro handhelds and packages it as a PortMaster package.
           requires cross and a standard python install.

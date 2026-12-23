@@ -1,6 +1,13 @@
 use raylib::prelude::*;
 use crate::ambadash::{game, menu, title};
 
+#[derive(Debug)]
+pub enum AmbadashError {
+    IoError(std::io::Error),
+    MapLoaderError(super::map_loader::Error),
+    MenuError(menu::Error),
+    GameError(game::GameError),
+}
 
 #[derive(Debug)]
 pub enum AmbadashState {
@@ -32,6 +39,7 @@ pub enum ObjectKind {
 
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[allow(dead_code)]
 pub enum SoundKind {
     Accept,
     Blip,
@@ -72,6 +80,31 @@ pub struct AmbadashAssets<'aud> {
     pub sfx_success: Sound<'aud>,
 }
 
+impl From<std::io::Error> for AmbadashError {
+    fn from(value: std::io::Error) -> Self {
+        Self::IoError(value)
+    }
+}
+
+impl From<super::map_loader::Error> for AmbadashError {
+    fn from(value: super::map_loader::Error) -> Self {
+        Self::MapLoaderError(value)
+    }
+}
+
+impl From<game::GameError> for AmbadashError {
+    fn from(value: game::GameError) -> Self {
+        Self::GameError(value)
+    }
+}
+
+impl From<menu::Error> for AmbadashError {
+    fn from(value: menu::Error) -> Self {
+        Self::MenuError(value)
+    }
+}
+
+
 impl<'aud> AmbadashAssets<'aud> {
     pub fn for_object(&self, kind: ObjectKind) -> Option<&Texture2D> {
         Some(match kind {
@@ -88,12 +121,12 @@ impl<'aud> AmbadashAssets<'aud> {
         })
     }
 
-    pub fn for_sound_kind(&self, sound_kind: SoundKind) -> &'aud Sound<'_> {
+    pub fn for_sound_kind(&self, sound_kind: SoundKind) -> &Sound<'aud> {
         match sound_kind {
             SoundKind::Accept => &self.sfx_accept,
             SoundKind::Blip => &self.sfx_blip,
             SoundKind::Cancel => &self.sfx_cancel,
-            SoundKind::Dig => &&self.sfx_dig,
+            SoundKind::Dig => &self.sfx_dig,
             SoundKind::Explosion => &self.sfx_explosion,
             SoundKind::Fail => &self.sfx_fail,
             SoundKind::Pickup => &self.sfx_pickup,
@@ -104,7 +137,7 @@ impl<'aud> AmbadashAssets<'aud> {
 }
 
 impl AmbadashState {
-    pub fn update(&mut self, rl: &mut RaylibHandle, assets: &AmbadashAssets) -> Result<Transition, String> {
+    pub fn update(&mut self, rl: &mut RaylibHandle, assets: &AmbadashAssets) -> Result<Transition, AmbadashError> {
         use AmbadashState::*;
         match self {
             Title(instance) => instance.update(rl, assets),

@@ -4,10 +4,10 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-memory-stats = "1.2.0"
+memory-stats = {version = "1.2.0", optional=true}
 phf = { version = "0.14.0", features = ["macros"] }
 raylib = { package = "sola-raylib", version = "6.3.1", features = ["sdl"]}
 slotmap = "1.1.1"
 
 [features]
-"troubleshooting" = []
+"troubleshooting" = ["dep:memory-stats"]

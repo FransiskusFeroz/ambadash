@@ -17,6 +17,14 @@ static CHAR_MAP: phf::Map<char, ObjectKind> = phf_map! {
     'E' => ObjectKind::Exit,
 };
 
+#[derive(Debug)]
+pub enum Error {
+    Io(std::io::Error),
+    UnexpectedEOF{line: usize},
+    InvalidHeader,
+    InvalidChar{ch: char, line: usize, col: usize}
+}
+
 #[allow(dead_code)]
 pub struct AmbadashMap {
     pub title: String,
@@ -25,24 +33,26 @@ pub struct AmbadashMap {
     pub data: Vec<(Vector2i, ObjectKind)>
 }
 
-pub fn load_map(path: &Path) -> AmbadashMap {
+pub fn load_map(path: &Path) -> Result<AmbadashMap, Error> {
     let mut data: Vec<(Vector2i, ObjectKind)> = Vec::new();
 
-    let file = File::open(&path).expect(&format!("failed to open file {}", &path.display()));
+    let file = File::open(&path)?;
     let reader = BufReader::new(file);
     let mut lines = reader.lines();
-    if lines.next().unwrap().unwrap() != "----AMBADASH----" {
-        panic!()
+    let header = lines.next().ok_or(Error::UnexpectedEOF{line: 0})??;
+    if header != "----AMBADASH----" {
+        return Err(Error::InvalidHeader);
     }
 
-    let title = lines.next().unwrap().unwrap();
-    let author = lines.next().unwrap().unwrap();
+    let title = lines.next().ok_or(Error::UnexpectedEOF{line: 1})??;
+    let author = lines.next().ok_or(Error::UnexpectedEOF{line: 2})??;
     let mut keys = 0;
     lines.next();
     for (y, line) in lines.enumerate() {
-        for (x, c) in line.unwrap().chars().enumerate() {
+        for (x, c) in line?.chars().enumerate() {
             if c == ' ' {continue;}
-            let kind = CHAR_MAP.get(&c).expect(&format!("invalid character: {}", c));
+            let kind = CHAR_MAP.get(&c)
+                .ok_or(Error::InvalidChar { ch: c, line: y, col: x })?;
             if *kind == ObjectKind::Key {
                 keys += 1;
             }
@@ -50,11 +60,17 @@ pub fn load_map(path: &Path) -> AmbadashMap {
         }
     }
 
-    AmbadashMap { 
+    Ok(AmbadashMap { 
         title: title, 
         author: author, 
         data: data,
         keys: keys
-    }
+    })
 
+}
+
+impl From<std::io::Error> for Error {
+    fn from(value: std::io::Error) -> Self {
+        Self::Io(value)
+    }
 }

@@ -8,10 +8,12 @@ build_path = "build_temp/"
 package_name = "ambadash_portmaster"
 
 shutil.copytree("src/publish/portmaster/", build_path)
-shutil.copy2("target/aarch64-unknown-linux-gnu/release/ambadash", build_path+"ambadash/ambadash")
-shutil.copytree("data/", build_path+"ambadash/data/")
-shutil.copytree("doc/licenses/", build_path+"ambadash/licenses/")
-shutil.make_archive("target/"+package_name, "zip", build_path)
-shutil.rmtree(build_path)
+try: 
+    shutil.copy2("target/aarch64-unknown-linux-gnu/release/ambadash", build_path+"ambadash/ambadash")
+    shutil.copytree("data/", build_path+"ambadash/data/")
+    shutil.copytree("doc/licenses/", build_path+"ambadash/licenses/")
+    shutil.make_archive("target/"+package_name, "zip", build_path)
+finally:
+    shutil.rmtree(build_path)
 
 print("All done!", file=sys.stderr)

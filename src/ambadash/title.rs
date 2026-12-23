@@ -11,9 +11,9 @@ impl TitleInstance {
         Self::default()
     }
 
-    pub fn update(&mut self, rl: &mut RaylibHandle, assets: &AmbadashAssets) -> Result<Transition, String> {
+    pub fn update(&mut self, rl: &mut RaylibHandle, assets: &AmbadashAssets) -> Result<Transition, AmbadashError> {
         self.runtime = rl.get_time() as f32;
-        if key_map::is_action_down(rl, key_map::Action::Accept) {
+        if key_map::is_action_pressed(rl, key_map::Action::Accept) {
             assets.sfx_accept.play();
             let new_instance = MenuInstance::new();
             return Ok(Transition::Switch(AmbadashState::Menu(new_instance)));

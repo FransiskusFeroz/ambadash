@@ -23,7 +23,11 @@ pub enum GameState {
     Running,
     FinishedSuccess,
     FinishedFailure,
-    Exiting,
+}
+
+#[derive(Debug)]
+pub enum GameError {
+    InvalidIndexDefect // bug
 }
 
 #[derive(Debug, Default)]
@@ -65,20 +69,22 @@ impl GameInstance {
         self.col_map.insert(pos, id);
     }
 
-    fn init(&mut self) {
+    fn init(&mut self) -> Result<(), AmbadashError> {
         debug_assert!(!self.path.is_empty());
         self.clear();
-        let map = map_loader::load_map(self.path.as_path());
+        let map = map_loader::load_map(self.path.as_path())?;
         self.title = map.title;
         self.info.keys = map.keys;
         for (pos, kind) in map.data {
             self.create_object(kind, pos);
         }
+        Ok(())
     }
 
-    pub fn load_map(&mut self, path: PathBuf) {
+    pub fn load_map(&mut self, path: PathBuf) -> Result<(), AmbadashError> {
         self.path = path;
-        self.init();
+        self.init()?;
+        Ok(())
     }
 
 
@@ -88,7 +94,7 @@ impl GameInstance {
         new_instance
     }
 
-    pub fn update(&mut self, rl: &mut RaylibHandle, assets: &AmbadashAssets) -> Result<Transition, String> {
+    pub fn update(&mut self, rl: &mut RaylibHandle, assets: &AmbadashAssets) -> Result<Transition, AmbadashError> {
         self.runtime += 1;
 
         if self.state == GameState::Standby {
@@ -101,6 +107,10 @@ impl GameInstance {
             if self.countdown % 60 == 0 {
                 assets.sfx_blip.play();
             }
+        } else {
+            if key_map::is_action_pressed(rl, key_map::Action::Start) {
+                self.init()?;
+            }
         }
 
         if matches!(self.state, GameState::Running | GameState::FinishedFailure | GameState::FinishedSuccess) {
@@ -111,7 +121,9 @@ impl GameInstance {
                 object.poll(rl, &self.world, &mut self.col_map, &mut self.command_buffer, &mut self.system_buffer, &self.info);
             }
             for (id, cmd) in self.command_buffer.iter_mut() {
-                self.world.get_mut(*id).unwrap().apply(cmd, &mut self.col_map, &mut self.system_buffer);
+                self.world.get_mut(*id)
+                    .ok_or(GameError::InvalidIndexDefect)?
+                    .apply(cmd, &mut self.col_map, &mut self.system_buffer);
             }
 
             for i in 0..self.system_buffer.len() {
@@ -132,11 +144,11 @@ impl GameInstance {
         }
         if matches!(self.state, GameState::FinishedFailure | GameState::FinishedSuccess) {
             if key_map::is_action_pressed(rl, key_map::Action::Accept) {
-                self.init();
+                self.init()?;
             }
         }
         
-        if key_map::is_action_pressed(rl, key_map::Action::Back) {
+        if key_map::is_action_pressed(rl, key_map::Action::Select) {
             if self.state == GameState::FinishedSuccess {
                 assets.sfx_accept.play();
             } else {

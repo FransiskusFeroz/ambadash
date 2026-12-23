@@ -21,8 +21,8 @@ steam".
 Your objective is to retrieve all of the keys and exit the level.
 The game elements, other than the player, are as follows:  
 - Dirt tiles are brown and can be digged by walking through them.
-- Rocks are round and gray, can be pushed, and fall due to gravity. 
-  Therefore, it can hit  your character in the head.
+- Rocks are round and gray, can be pushed (upwards too), and fall due to gravity. 
+  Therefore, it can hit your character in the head.
 - Keys and "gems" are like rocks, but instead of pushing, 
   you collect them by walking through them. All keys must be 
   collected to exit the level but "gems" are optional and bear no
