@@ -42,7 +42,8 @@ The game elements, other than the player, are as follows:
 cargo build --release
 ```
 
-### Retro Handhelds (Cross Compilation)
+### Retro Handhelds (Cross Compilation, Needs Internet)
+This process requires docker to be installed.   
 run the following command for a plain executable:
 ```bash
 cross build --release --target aarch64-unknown-linux-gnu --features raylib/opengl_es_20
@@ -52,3 +53,23 @@ or install TaskFIle and use the `build-port-master` task for a PortMaster packag
 ```bash
 go-task build-port-master
 ```
+
+## LEVEL SPEC
+An Ambadash level is encoded in UTF-8.
+An ambadash level starts with exactly `----AMBADASH----` on the first line.
+The second line specifies the level's title.
+The third line specifies the level's author.
+Unicode character support is being worked on.
+The fourth line is the level's arguments, written like command specific env vars.
+The fifth line and onwards is the level's contents represented with ASCII characters.
+The character list is as follows:  
+| ch |object kind|
+|:--:|:----------|
+| @  | Player    |
+| O  | Rock      |
+| k  | Key       |
+| c  | "Gem"     |
+| .  | Dirt      |
+| #  | Wall      |
+| =  | Barrier   | 
+| E  | Exit      |

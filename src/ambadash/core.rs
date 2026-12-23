@@ -56,6 +56,8 @@ pub enum SoundKind {
 pub struct AmbadashAssets<'aud> {
     pub font: Font,
 
+    pub background: Texture2D,
+
     pub player: Texture2D,
     pub rock: Texture2D,
     pub key: Texture2D,

@@ -112,6 +112,7 @@ impl MenuInstance {
                 };
                 return false;
             })
+            .map(|path| {println!("{}", path.to_string_lossy()); path})
             .collect::<Vec<PathBuf>>();
         self.levels.sort();
         self.selected = 0;

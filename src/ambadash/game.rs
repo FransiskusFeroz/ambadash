@@ -43,6 +43,9 @@ pub struct GameInstance {
     system_buffer: Vec<SysCommand>,
     animation_pool: AnimationPool,
     info: GameInstanceInfo,
+    player_id: ObjectID,
+    camera_pos: Vector2,
+    camera_dest: Vector2,
 }
 
 impl GameInstance {
@@ -57,6 +60,8 @@ impl GameInstance {
         self.system_buffer.clear();
         self.animation_pool.clear();
         self.info = GameInstanceInfo::default();
+        self.camera_pos = Vector2::zero();
+        self.camera_dest = Vector2::zero();
     }
 
     fn create_object(&mut self, kind: ObjectKind, pos: Vector2i) {
@@ -64,6 +69,10 @@ impl GameInstance {
             let mut obj = GameObject::new(kind);
             obj.pos = pos;
             obj.id = id;
+
+            if kind == ObjectKind::Player {
+                self.player_id = id;
+            }
             obj
         });
         self.col_map.insert(pos, id);
@@ -77,6 +86,7 @@ impl GameInstance {
         self.info.keys = map.keys;
         for (pos, kind) in map.data {
             self.create_object(kind, pos);
+            
         }
         Ok(())
     }
@@ -157,11 +167,29 @@ impl GameInstance {
             return Ok(Transition::Switch(AmbadashState::Menu(ambadash::menu::MenuInstance::new())))
         }
 
+        // camera
+        if let Some(player) = self.world.get(self.player_id) {
+            self.camera_dest = player.pos.as_vector2() + Vector2::new(-7.0, -7.0);
+        }
+        self.camera_pos = self.camera_pos.lerp(self.camera_dest, 0.01);
+
         Ok(Transition::None)
     }
 
     pub fn draw<D: RaylibDraw>(&self, d: &mut D, assets: &AmbadashAssets) {
         
+        d.clear_background(Color::SADDLEBROWN);
+        for y in 0..15 {
+            for x in 0..15 {
+                d.draw_texture(
+                    &assets.background, 
+                    x * 16, 
+                    y * 16, 
+                    Color::WHITE
+                );
+            }
+        }
+
         #[cfg(feature = "troubleshooting")]
         // draw collision mask
         for pos in self.col_map.keys() {
@@ -169,9 +197,9 @@ impl GameInstance {
             d.draw_rectangle(pos.x, pos.y, 8, 8, Color::new(0, 0, 255, 255));
         };
         
-        d.clear_background(Color::SADDLEBROWN);
+
         for object in self.world.values() {
-            object.draw(d, assets, &self.info);
+            object.draw(d, assets, &self.info, -self.camera_pos);
 
             #[cfg(feature = "troubleshooting")]
             d.draw_text_ex(
@@ -184,7 +212,7 @@ impl GameInstance {
             );
         }
 
-        self.animation_pool.draw(d);
+        self.animation_pool.draw(d, -self.camera_pos);
 
         // Draw HUD
         d.draw_rectangle(240, 0, 128, 256, Color::DARKSLATEGRAY);

@@ -31,10 +31,10 @@ impl GameAnimation {
         self.progress += 1;
     }
 
-    pub fn draw<D: RaylibDraw>(&self, d: &mut D) {
+    pub fn draw<D: RaylibDraw>(&self, d: &mut D, offset: Vector2) {
         match self.kind {
-            AnimationKind::Explosion => self.draw_explosion(d),
-            AnimationKind::ExitEntered => self.draw_exit_enter(d),
+            AnimationKind::Explosion => self.draw_explosion(d, offset),
+            AnimationKind::ExitEntered => self.draw_exit_enter(d, offset),
         }
     }
 
@@ -44,11 +44,11 @@ impl GameAnimation {
         }
     }
 
-    fn draw_explosion<D: RaylibDraw>(&self, d: &mut D) {
+    fn draw_explosion<D: RaylibDraw>(&self, d: &mut D, offset: Vector2) {
         debug_assert!(matches!(self.kind, AnimationKind::Explosion));
         let growth = self.progress as f32 / 60.0 * 8.0;
-        let x = (self.pos.x*16) as f32 - growth;
-        let y = (self.pos.y*16) as f32 - growth;
+        let x = (self.pos.x*16) as f32 - growth + 16.0*offset.x;
+        let y = (self.pos.y*16) as f32 - growth + 16.0*offset.y;
         let width = 16.0 + 2.0*growth;
         let height = width;
         let green: u8 = self.progress % 3 * 85;
@@ -57,12 +57,12 @@ impl GameAnimation {
         d.draw_rectangle(x as i32, y as i32, width as i32, height as i32, color);
     }
 
-    fn draw_exit_enter<D: RaylibDraw>(&self, d: &mut D) {
+    fn draw_exit_enter<D: RaylibDraw>(&self, d: &mut D, offset: Vector2) {
         let alpha: u8 = 255u8 - (self.progress * 4);
         let color = Color::new(255, 255, 255, alpha);
         d.draw_rectangle(
-            self.pos.x * 16, 
-            self.pos.y * 16, 
+            self.pos.x * 16 + (16.0*offset.x) as i32, 
+            self.pos.y * 16 + (16.0*offset.y) as i32, 
             16, 
             16, 
             color
@@ -96,9 +96,9 @@ impl AnimationPool {
         }
     }
 
-    pub fn draw<D: RaylibDraw>(&self, d: &mut D) {
+    pub fn draw<D: RaylibDraw>(&self, d: &mut D, offset: Vector2) {
         for anim in self.0.iter() {
-            anim.draw(d);
+            anim.draw(d, offset);
         }
     }
 }

@@ -12,6 +12,7 @@ mod asset {
     pub static SPRITESHEET: &[u8] = include_bytes!("../assets/spritesheet.png");
     pub static OVERLAY_WIN: &[u8] = include_bytes!("../assets/win_overlay.png");
     pub static FONT: &[u8] = include_bytes!("../assets/font.ttf");
+    pub static BACKGROUND: &[u8] = include_bytes!("../assets/background.png");
     pub mod sounds {
         pub static ACCEPT: &[u8] = include_bytes!("../assets/sounds/accept.wav");
         pub static BLIP: &[u8] = include_bytes!("../assets/sounds/blip.wav");
@@ -90,6 +91,11 @@ fn load_assets<'aud>(rl: &mut RaylibHandle, thread: &RaylibThread, audio: &'aud 
         tex
     };
 
+    let background = Image::load_image_from_mem(".png", asset::BACKGROUND).expect("[FATAL][BUG] cannot load texture]");
+    let mut background = rl.load_texture_from_image(thread, &background).expect("");
+    background.set_texture_wrap(thread, TextureWrap::TEXTURE_WRAP_REPEAT);
+
+
     let font = rl.load_font_from_memory(thread, ".ttf", asset::FONT, 8, None)
         .expect("[FATAL][BUG] Cannot load font.");
 
@@ -113,6 +119,7 @@ fn load_assets<'aud>(rl: &mut RaylibHandle, thread: &RaylibThread, audio: &'aud 
     
     AmbadashAssets {
         font: font,
+        background: background,
 
         player: crop_atlas(rl, thread, 0),
         rock: crop_atlas(rl, thread, 1),

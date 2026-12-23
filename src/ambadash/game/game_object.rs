@@ -42,7 +42,7 @@ pub struct GameObject {
 }
 
 impl GameObject {
-    pub fn draw<D: RaylibDraw>(&self, d: &mut D, assets: &AmbadashAssets, info: &GameInstanceInfo) {
+    pub fn draw<D: RaylibDraw>(&self, d: &mut D, assets: &AmbadashAssets, info: &GameInstanceInfo, offset: Vector2) {
         if self.kind == ObjectKind::None {
             return;
         }
@@ -54,7 +54,7 @@ impl GameObject {
             start.lerp(end, t).scale_by(16.0)
         } else {
             self.pos.scale_by(16).as_vector2()
-        };
+        } + offset.scale_by(16.0);
 
         let texture = if self.kind == ObjectKind::Exit && info.keys > 0 {
             &assets.barrier
